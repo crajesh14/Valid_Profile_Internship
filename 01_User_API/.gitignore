@@ -1,0 +1,20 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Database credentials
+.env
+
+# Practice files
+insert_user.py
+test_connection.py
+
+# Editor settings
+.vscode/
+
+# Log files
+*.log

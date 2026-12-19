@@ -1,0 +1,811 @@
+{
+  "info": {
+    "_postman_id": "7ab02b59-ba4d-433c-a2bb-d44b0f4d29d0",
+    "name": "User Management CRUD APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60902596",
+    "_collection_link": "https://go.postman.co/collection/60902596-7ab02b59-ba4d-433c-a2bb-d44b0f4d29d0?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Create User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"User created successfully\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "});",
+              "",
+              "pm.test(\"User ID is generated\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.id).to.be.a(\"number\");",
+              "});",
+              "",
+              "pm.test(\"Password is not returned\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data).to.not.have.property(\"password\");",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    let response = pm.response.json();",
+              "",
+              "    pm.collectionVariables.set(",
+              "        \"user_id\",",
+              "        response.data.id",
+              "    );",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"user_id\");",
+              "",
+              "let email = \"kiran\" + Date.now() + \"@example.com\";",
+              "",
+              "pm.collectionVariables.set(\"user_email\", email);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"first_name\": \"Kiran\",\r\n    \"last_name\": \"Kumar\",\r\n    \"email\": \"{{user_email}}\",\r\n    \"phone_number\": \"9876543215\",\r\n    \"password\": \"Kiran@123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Duplicate Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test(\"Duplicate email rejected\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "});",
+              "",
+              "pm.test(\"Correct error message\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.message).to.eql(\"Email already exists\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"first_name\": \"Kiran\",\r\n    \"last_name\": \"Kumar\",\r\n    \"email\": \"{{user_email}}\",\r\n    \"phone_number\": \"9876543215\",\r\n    \"password\": \"Kiran@123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Invalid Input",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid input rejected\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "});",
+              "",
+              "pm.test(\"Validation errors returned\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.data.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"first_name\": \"Kiran\",\r\n    \"last_name\": \"Kumar\",\r\n    \"email\": \"kiran123\",\r\n    \"phone_number\": \"123\",\r\n    \"password\": \"abc\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Get All Users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Users retrieved successfully\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "});",
+              "",
+              "pm.test(\"Users returned as an array\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.users).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Passwords are hidden\", function () {",
+              "    let response = pm.response.json();",
+              "",
+              "    response.data.users.forEach(function(user) {",
+              "        pm.expect(user).to.not.have.property(\"password\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Pagination",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Correct page number\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.page).to.eql(1);",
+              "});",
+              "",
+              "pm.test(\"Pagination limit is working\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.limit).to.eql(2);",
+              "    pm.expect(response.data.users.length).to.be.at.most(2);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users?page=1&limit=2",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - Search Users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Matching user found\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.total_users).to.eql(1);",
+              "});",
+              "",
+              "pm.test(\"Correct email returned\", function () {",
+              "    let response = pm.response.json();",
+              "",
+              "    pm.expect(response.data.users[0].email)",
+              "        .to.eql(pm.collectionVariables.get(\"user_email\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users?search={{user_email}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "{{user_email}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Get User by ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "console.log(\"User ID:\", pm.collectionVariables.get(\"user_id\"));",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Correct user retrieved\", function () {",
+              "    let response = pm.response.json();",
+              "",
+              "    pm.expect(response.data.id).to.eql(",
+              "        Number(pm.collectionVariables.get(\"user_id\"))",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Password is hidden\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data).to.not.have.property(\"password\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - User Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"User not found message\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.message).to.eql(\"User not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/99999",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "99999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 - Update User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"User updated successfully\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "});",
+              "",
+              "pm.test(\"Phone number updated\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.phone_number).to.eql(\"9123456789\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"first_name\": \"Kiran\",\r\n    \"last_name\": \"Kumar\",\r\n    \"email\": \"{{user_email}}\",\r\n    \"phone_number\": \"9123456789\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 - Invalid Update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid update rejected\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"first_name\": \"Kiran\",\r\n    \"last_name\": \"Kumar\",\r\n    \"email\": \"invalidemail\",\r\n    \"phone_number\": \"123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 - Deactivate User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"User deactivated\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.status).to.eql(\"inactive\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\": \"inactive\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}/status",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}",
+            "status"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12 - Activate User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"User activated\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.data.status).to.eql(\"active\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\": \"active\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}/status",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}",
+            "status"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13 - Invalid Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid status rejected\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\": \"blocked\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}/status",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}",
+            "status"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "14 - Soft Delete User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"User deleted successfully\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "});",
+              "",
+              "pm.test(\"Correct user deleted\", function () {",
+              "    let response = pm.response.json();",
+              "",
+              "    pm.expect(response.data.id).to.eql(",
+              "        Number(pm.collectionVariables.get(\"user_id\"))",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "15 - Delete Already Deleted User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Repeated deletion rejected\", function () {",
+              "    let response = pm.response.json();",
+              "    pm.expect(response.message).to.eql(\"User not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/{{user_id}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            "{{user_id}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    }
+  ]
+}
