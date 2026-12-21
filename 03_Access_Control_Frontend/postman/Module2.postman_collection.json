@@ -1,0 +1,1455 @@
+{
+  "info": {
+    "name": "Valid Profile - Module 2",
+    "description": "Run the entire collection in order, one iteration, against local development only. Set admin_email and admin_password as local environment values. Uses temporary accounts and a temporary Viewer role. Stops on unexpected status. Do not export response logs or credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01  Admin login",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{adminLogin}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email=pm.environment.get(\"admin_email\"),password=pm.environment.get(\"admin_password\");",
+              "if(!email||!password){pm.execution.setNextRequest(null);throw Error(\"Select a local environment with admin_email and admin_password\");}",
+              "pm.variables.set(\"adminLogin\",JSON.stringify({email:email,password:password}));",
+              "const tag=pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g,\"\").slice(0,14);",
+              "pm.variables.set(\"roleName\",\"Viewer-\"+tag);",
+              "pm.variables.set(\"demoEmail\",\"demo\"+tag+\"@example.com\");",
+              "pm.variables.set(\"demoPassword\",pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Token pair returned\",()=>{pm.expect(result.access_token).to.be.a(\"string\");pm.expect(result.refresh_token).to.be.a(\"string\");});",
+              "v.set(\"admin\",result.access_token);v.set(\"admin_refresh\",result.refresh_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02  Verify Admin account",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "if(result.role!==\"Admin\"){pm.execution.setNextRequest(null);throw Error(\"Use the Admin account\");}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03  Permission catalog",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/permissions",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Permission catalog\",()=>pm.expect(result.map(x=>x.name)).to.include(\"view_all_users\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04  Find default roles",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/roles",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "const basic=result.find(x=>x.name===\"User\"),admin=result.find(x=>x.name===\"Admin\");",
+              "if(!basic||!admin||!basic.protected||!admin.protected){pm.execution.setNextRequest(null);throw Error(\"Expected protected built-ins\");}",
+              "v.set(\"basicId\",basic.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05  Register temporary user",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Account\",\n  \"phone_number\": \"9000000000\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 201\",()=>pm.response.to.have.status(201));",
+              "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "if(!Number.isInteger(result.id)){pm.execution.setNextRequest(null);throw Error(\"Missing ID\");}v.set(\"uid\",result.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06  Reject duplicate registration",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Account\",\n  \"phone_number\": \"9000000000\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 409\",()=>pm.response.to.have.status(409));",
+              "if(pm.response.code!==409){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07  Reject bad password",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"wrong\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08  User login",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Token pair returned\",()=>{pm.expect(result.access_token).to.be.a(\"string\");pm.expect(result.refresh_token).to.be.a(\"string\");});",
+              "v.set(\"user\",result.access_token);v.set(\"user_refresh\",result.refresh_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09  Reject missing token",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users/me",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10  Check default User profile",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{user}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"User role and no password\",()=>{pm.expect(result.role).to.eql(\"User\");pm.expect(result).not.to.have.property(\"password\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11  Edit own profile",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8000/users/me",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{user}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Updated\",\n  \"last_name\": \"Account\",\n  \"phone_number\": \"9000000000\",\n  \"email\": \"{{demoEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12  Block user list",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{user}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 403\",()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13  Block role management",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/roles",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{user}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 403\",()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14  Reject access token as refresh token",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{user}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15  Refresh access",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{user_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"New access token\",()=>{pm.expect(result.access_token).to.be.a(\"string\").and.not.eql(v.get(\"user\"));});v.set(\"user\",result.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16  Use renewed access token",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{user}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Saved name\",()=>pm.expect(result.first_name).to.eql(\"Updated\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17  Logout user",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/logout",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{user_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18  Reject revoked refresh token",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{user_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19  Admin checks demo identity",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users/{{uid}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "if(result.email!==v.get(\"demoEmail\")){pm.execution.setNextRequest(null);throw Error(\"Unexpected user\");}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20  Edit demo user",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8000/users/{{uid}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Account\",\n  \"phone_number\": \"9000000000\",\n  \"email\": \"{{demoEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21  Disable demo user",
+      "request": {
+        "method": "PATCH",
+        "url": "http://127.0.0.1:8000/users/{{uid}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"inactive\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22  Block inactive login",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23  Enable demo user",
+      "request": {
+        "method": "PATCH",
+        "url": "http://127.0.0.1:8000/users/{{uid}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24  Create Viewer role",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/roles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{roleName}}\",\n  \"permissions\": [\n    \"view_own_profile\",\n    \"view_all_users\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 201\",()=>pm.response.to.have.status(201));",
+              "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "if(!Number.isInteger(result.id)){pm.execution.setNextRequest(null);throw Error(\"Missing ID\");}v.set(\"rid\",result.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25  Assign Viewer",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8000/users/{{uid}}/role",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role_id\": {{rid}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26  Sign in as Viewer",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Token pair returned\",()=>{pm.expect(result.access_token).to.be.a(\"string\");pm.expect(result.refresh_token).to.be.a(\"string\");});",
+              "v.set(\"viewer\",result.access_token);v.set(\"viewer_refresh\",result.refresh_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27  Check effective permissions",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/me/permissions",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{viewer}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "pm.test(\"Viewer can list\",()=>pm.expect(result.permissions).to.include(\"view_all_users\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28  Viewer searches for demo account",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users?search={{demoEmail}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{viewer}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29  Viewer cannot manage roles",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/roles",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{viewer}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 403\",()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30  Prevent deletion of assigned role",
+      "request": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:8000/roles/{{rid}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 409\",()=>pm.response.to.have.status(409));",
+              "if(pm.response.code!==409){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31  Remove list permission",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8000/roles/{{rid}}/permissions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"permissions\": [\n    \"view_own_profile\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32  Same token now blocked",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/users",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{viewer}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 403\",()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33  Restore User role",
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:8000/users/{{uid}}/role",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role_id\": {{basicId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34  Reject prior role session",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{viewer_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "35  Remove temporary role",
+      "request": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:8000/roles/{{rid}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "36  Remove demo account",
+      "request": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:8000/users/{{uid}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "37  Admin creates a new user",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/users",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Account\",\n  \"phone_number\": \"9000000000\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 201\",()=>pm.response.to.have.status(201));",
+              "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;",
+              "if(!Number.isInteger(result.id)){pm.execution.setNextRequest(null);throw Error(\"Missing ID\");}v.set(\"uid\",result.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "38  Remove admin-created account",
+      "request": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:8000/users/{{uid}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{admin}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "39  Admin logout",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/logout",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{admin_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "40  Verify admin logout",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{admin_refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 401\",()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw Error(\"Unexpected status. Stop and review this request.\");}",
+              "const result=pm.response.json(), v=pm.variables;"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
