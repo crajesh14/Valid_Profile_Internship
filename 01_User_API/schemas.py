@@ -29,16 +29,3 @@ class UserStatus(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["active", "inactive"]
-
-
-    user = UserCreate(
-        first_name="Rajesh",
-        last_name="Chakali",
-        email="rajesh123",
-        phone_number="123",
-        password="abc"
-    )
-
-    print(user.first_name)
-    print(user.email)
-    print(user.phone_number)

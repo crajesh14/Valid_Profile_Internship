@@ -10,13 +10,14 @@ I completed during my internship at Valid Profile.
 - Organization: Valid Profile
 
 ## Projects
-## Projects
 
 | No. | Project | Technologies | Status |
 |-----|---------|--------------|--------|
 | 01 | [User Management API](./01_User_API/) | Python, FastAPI, MySQL | Completed |
 | 02 | [JWT Authentication API](./02_JWT_API/) | Python, FastAPI, MySQL, PyJWT | Completed |
 | 03 | [Access Control and Frontend](./03_Access_Control_Frontend/) | Python, FastAPI, MySQL, HTML, CSS, JavaScript | Completed |
+| 04 | [Lead Agent Research](./04_Lead_Agent_Research/) | FLUX, Z-Image, LTX Video, OpusClip | Initial tests complete |
+
 ## 01. User Management API
 
 A REST API for managing user information with database integration,
@@ -84,6 +85,12 @@ role-based access control and dynamic permission management.
 
 [View Project](./03_Access_Control_Frontend/)
 
+## 04. Lead Agent Research
+
+The team compared image prompts, tested two ways to create video, and reviewed a vertical clip from a longer presentation. The WAN comparison is pending.
+
+[Research notes](./04_Lead_Agent_Research/) and [combined review](./04_Lead_Agent_Research/04_Research_Report/Lead_Agent_Research_Review_v2.pdf)
+
 ## Technologies and Tools
 
 - Python
@@ -100,11 +107,9 @@ role-based access control and dynamic permission management.
 
 ## Getting Started
 
-Each project contains its own source code, dependencies,
-documentation and Postman collection.
+Projects 01–03 include source code, dependencies and Postman collections. Project 04 contains media samples and research reports.
 
-Open the respective project folder and follow its README
-for installation, database configuration and execution.
+Follow the README in each project folder. Run one API at a time when using the default port 8000.
 
 ## Security
 

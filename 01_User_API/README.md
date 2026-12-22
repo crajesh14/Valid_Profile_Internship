@@ -54,8 +54,8 @@ soft deletion.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/crajesh14/User-Management-API.git
-cd User-Management-API
+git clone https://github.com/crajesh14/Valid_Profile_Internship.git
+cd Valid_Profile_Internship/01_User_API
 ```
 
 ### 2. Create a virtual environment
@@ -188,7 +188,9 @@ in numerical order while the backend server is running.
 The collection uses dynamically generated email addresses
 and user IDs for automated testing.
 
-### Test Results
+### Previous Postman results
+
+Repeat the collection against a fresh database after changing validation or setup.
 
 | Metric | Result |
 |---|---:|

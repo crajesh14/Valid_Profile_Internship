@@ -19,7 +19,7 @@ Both video generation samples contain 57 frames at 30 fps. Each plays for 1.90 s
 
 ## Export check
 
-The third OpusClip export measured 33.28 seconds at 1080 × 1920, 25 fps, with stereo audio. The white captions were difficult to read on pale slides. At about 24 seconds, the caption differed from the organisation name on the slide. Listen to the quiet passage from 9.47 to 14.15 seconds before deciding whether to trim it. Only this export was inspected in detail.
+The third dashboard preview, saved as Test_01_OpusClip_Short.mp4, measured 33.28 seconds at 1080 × 1920, 25 fps, with stereo audio. The white captions were difficult to read on pale slides. At about 24 seconds, the caption differed from the organisation name on the slide. Listen to the quiet passage from 9.47 to 14.15 seconds before deciding whether to trim it. Only this export was inspected in detail. The second file, Test_02_OpusClip_Short.mp4, runs for 56.88 seconds at 1080 × 1920.
 
 ## Repeat the tests
 
@@ -29,6 +29,17 @@ The third OpusClip export measured 33.28 seconds at 1080 × 1920, 25 fps, with s
 4. Clip the same presentation into vertical segments of 30–60 seconds. Compare selected moments, subtitles, credit use and exported resolution.
 
 **Reusable prompt** — [Subject] performing [action] in [setting], wearing [clothing]. Include [required objects]. Use [lighting], [camera angle] and [visual style].
+
+## Test conditions
+
+The test laptop reported a Ryzen 5 7520U with Radeon graphics and about 15 GB of usable RAM. Hosted demos handled generation. These timings do not measure local GPU performance.
+
+| Tool | Access and limits | Evidence |
+| --- | --- | --- |
+| FLUX.1 Schnell and Z-Image Turbo | Apache 2.0 model weights. Hosted demos share a limited ZeroGPU allowance. | The repository stores FLUX portraits as WebP and Z-Image portraits as PNG. |
+| LTX Video Fast | Hosted GPU demo with a daily limit. | Two short clips. Generation times still need separate measurements. |
+| WAN 2.1 Fast | The shared GPU quota ran out before this test. | No video result or speed measurement. |
+| OpusClip | Browser service with a limited free plan. | The balance fell from 10 credits to 6 for one run. |
 
 ## Open checks
 
